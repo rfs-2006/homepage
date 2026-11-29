@@ -2081,3 +2081,10 @@ html.nav-solid:has(main.rcx) .nav .seal-navy{display:none !important}html.nav-so
 
 /* FUND 페이지: 차트 축·업종 이름도 흰색 */
 main.fdpage .vc-p .gl em,main.fdpage .vc-x span{color:#F7F6F3}
+/* 리크루팅 첫 화면 = 파트너십 구역 통째로 (사진 히어로 대신) */
+.ptn-hero{min-height:100vh;display:flex;align-items:center}
+.ptn-hero .ptn-w{width:100%;padding-top:calc(72px + clamp(28px,5vh,64px));padding-bottom:clamp(40px,6vh,72px)}
+.ptn-top{margin-bottom:clamp(36px,5vh,64px)}
+@media (min-width:861px){.ptn-hero .ptn-g{margin-top:clamp(32px,5vh,56px)}.ptn-hero .ptn-c{padding:clamp(28px,4vh,48px) 24px clamp(26px,3.6vh,42px)}}
+.ptn-top .pg-title{margin:0}
+@media (max-width:860px){.ptn-hero{min-height:100svh}.ptn-hero .ptn-w{padding-top:116px}.ptn-top{margin-bottom:48px}}
