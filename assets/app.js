@@ -2218,7 +2218,7 @@ class Component extends DCLogic {
         fund: ['assets/hero/sky.webp?v=1014'], rfm: [m ? 'assets/hero/nyse-m.webp' : 'assets/hero/nyse.webp'], people: ['assets/people-group.webp'],
         research: [m ? 'assets/hero/research' + RES_HERO + '-m.webp?v=1020' : 'assets/hero/research' + RES_HERO + '.webp?v=1020'],
         about: ['assets/photos/about-hero.webp'],
-        recruit: [m ? 'assets/hero/recruit-m.webp' : 'assets/hero/recruit.webp'],
+        recruit: ['assets/partners/bg.webp'],
         intranet: [m ? 'assets/hero/cau-m.webp' : 'assets/hero/cau.webp'],
       };
     };
