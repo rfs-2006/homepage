@@ -2083,9 +2083,25 @@ html.nav-solid:has(main.rcx) .nav .seal-navy{display:none !important}html.nav-so
 main.fdpage .vc-p .gl em,main.fdpage .vc-x span{color:#F7F6F3}
 /* 리크루팅 첫 화면: 다른 페이지와 같은 사진 히어로(가운데 제목) + 파트너십 사진, 아래에 파트너 로고 한 줄 */
 .rc-hero .rc-ptn{position:absolute;left:0;right:0;bottom:clamp(64px,9vh,96px);z-index:2;text-align:center;color:#F2EFE8}
+.rc-hero.hero-short .rc-ptn{display:none}   /* 한 번 내려간 뒤 띠로 줄어든 첫 화면엔 로고 줄을 빼서 제목·버튼과 안 겹치게 */
+@media (max-height:760px) and (min-width:861px){.rc-hero .rc-ptn{bottom:44px}.rc-ptn-k{margin-bottom:10px}}
 .rc-ptn-k{margin:0 0 18px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:rgba(242,239,232,.7)}
 .rc-ptn ul{list-style:none;margin:0 auto;padding:0;display:flex;justify-content:center;align-items:flex-start;gap:clamp(20px,3.4vw,56px);max-width:1100px}
 .rc-ptn li{display:flex;flex-direction:column;align-items:center;gap:6px}
 .rc-ptn img{display:block;width:clamp(120px,11vw,176px);height:auto}
 .rc-ptn span{font-size:11px;color:rgba(242,239,232,.62)}
 @media (max-width:860px){.rc-hero .rc-ptn{bottom:84px}.rc-ptn ul{flex-wrap:wrap;gap:14px 18px;padding:0 20px}.rc-ptn li{width:28%}.rc-ptn img{width:100%}}
+/* 왼쪽 위 로고 키우기 (1280px 이상). 홈은 화면 가로 비율로 줄이되 1440px 이상에선 0.9배 아래로 안 줄인다. 1280px보다 좁으면 메뉴와 붙어서 예전 크기 */
+.nav .wordmark-sub{white-space:nowrap}
+@media (min-width:1280px){
+  .nav .seal{width:54px !important;height:54px !important}
+  .nav>a:first-child{gap:13px !important}
+  .nav .wordmark-block{gap:6px !important}
+  .nav .wordmark-block>span:first-child{font-size:26px !important}
+  .nav .wordmark-sub{font-size:13.5px !important}
+  .nav .cfn{margin-left:9px;padding-left:21px;gap:5px}
+  .nav .cfn::before{height:32px;margin-top:-16px}
+  .nav a .cfn.wordmark-block>span.cfn-w{font-size:10.5px !important}
+  .nav a .cfn.wordmark-block>span.cfn-t{font-size:18.5px !important}
+}
+@media (min-width:1440px){.nav.nav-home>a:first-child{zoom:max(.9,var(--hz,1))}}
