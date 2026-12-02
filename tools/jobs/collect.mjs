@@ -69,14 +69,15 @@ async function readBody(it) {
 }
 
 const SYSTEM = `너는 대학교 가치투자학회(경영·경제 전공 대학생) 단톡방에 올릴 금융권 채용 공고를 정리한다.
-공고마다 제목과 (있으면) 본문을 받는다. 본문 문장을 그대로 옮기지 말고, 사실만 뽑아 아주 짧게 쓴다. 모르는 칸은 빈 문자열.
+공고마다 제목과 (있으면) 본문을 받는다. 본문 문장을 그대로 옮기지 말고, 사실만 뽑아 짧게 쓴다. 본문에 없는 칸은 지어내지 말고 빈 문자열.
 JSON 배열만 출력한다. 항목 형식:
-{"i": 번호, "company": "회사명", "role": "직무·부서 (15자 안)", "kind": "인턴"|"신입"|"기타",
- "period": "근무기간·입사시기 (예: 6개월, 2027.1~)", "pay": "급여 (본문에 있을 때만, 예: 월 200만원)",
- "who": "지원자격 핵심 (25자 안, 예: 졸업(예정)자·상경 우대)", "deadline": "MM/DD 또는 MM/DD HH:MM 또는 '채용시'",
- "apply": "본문에 있는 지원 링크 하나 또는 ''", "score": 0~3}
-score: 학회원 관심도. 3 = 리서치·운용·IB·애널리스트·은행/증권/운용사/금융공기업 신입·인턴, 2 = 그 밖의 금융권 인턴·신입,
-1 = 금융권이지만 단순 사무보조·계약직, 0 = 학생과 무관(경력 전용, 영업직 모집, 광고성 글).`;
+{"i": 번호, "company": "회사명", "role": "직무·부서 (20자 안, 예: 리서치센터 RA 인턴 (기업분석/매크로))", "kind": "인턴"|"신입"|"기타",
+ "period": "근무기간·입사시기 (예: 6개월(연장 가능), 2027.1~)", "pay": "급여 (예: 월 200만원)",
+ "where": "근무지·근무시간 (예: 여의도, 평일 08:00~16:30)", "who": "지원자격 (30자 안, 예: 졸업(예정)자 · 상경 우대 · 금융투자분석사 우대)",
+ "steps": "전형 (예: 서류 → 면접)", "deadline": "MM/DD 또는 MM/DD HH:MM 또는 '채용시'",
+ "apply": "본문에 있는 지원 링크 하나 (회사 채용 페이지·사람인 등) 또는 ''", "score": 0~3}
+score: 학회원 관심도. 3 = 리서치·운용·IB·애널리스트·RA, 또는 은행/증권/운용사/금융공기업의 신입 공채·채용연계형 인턴,
+2 = 그 밖의 금융권 인턴·신입, 1 = 금융권이지만 단순 사무보조·계약직·경력 위주, 0 = 학생과 무관(경력 전용, 영업직 모집, 광고성 글).`;
 
 async function summarize(items) {
   if (!KEY) throw new Error('ANTHROPIC_API_KEY가 없어요');
@@ -103,7 +104,8 @@ function byTitle(it) {
     company: co.trim(), role, kind: /인턴/.test(t) ? '인턴' : /신입|공채|공개채용|신규|대졸/.test(t) ? '신입' : '기타',
     period: (/(\d+)\s*개월/.exec(b) || /(\d+)\s*개월/.exec(t) || [])[0] || '', pay: (/(월|시급)\s*[\d,]+\s*만?원/.exec(b) || [])[0] || '',
     who: '', deadline: dl ? `${+dl[1]}/${+dl[2]}${dl[3] ? ' ' + dl[3] : ''}` : /채용시/.test(t) ? '채용시' : '',
-    apply: (it.body && it.body.links[0]) || '', score: /사무지원|추심/.test(t) && !/인턴|신입/.test(t) ? 1 : 2,
+    apply: (it.body && it.body.links[0]) || '', score: /사무지원|추심/.test(t) && !/인턴|신입/.test(t) ? 1 : /리서치|\bRA\b|애널리스트|운용역|IB|공채|공개채용|채용연계/.test(t) ? 3 : 2,
+    where: '', steps: '',
   };
 }
 
@@ -120,22 +122,26 @@ function due(s) {
 }
 const norm = (s) => String(s || '').replace(/\(주\)|㈜|주식회사|\s/g, '').toLowerCase();
 
+// 관심도 3은 자세히(4~5줄), 2는 한 줄로
 function message(rows) {
   const dow = '일월화수목금토'[now.getUTCDay()];
+  const top = rows.filter((r) => r.score >= 3), rest = rows.filter((r) => r.score < 3);
   const head = `[RFS 금융권 공고] ${now.getUTCMonth() + 1}/${now.getUTCDate()}(${dow}) 새 공고 ${rows.length}건`;
-  const block = (r, n) => {
+  const tag = (r) => (r.kind === '인턴' ? '[인턴] ' : r.kind === '신입' ? '[신입] ' : '');
+  const full = (r, n) => {
     const d = due(r.deadline);
-    const l1 = `${n}. ${r.company}${r.role ? ' · ' + r.role : ''}`;
-    const l2 = [d.label, r.period, r.pay].filter(Boolean).join(' · ');
-    return [l1, l2 && ' ' + l2, r.who && ' 자격: ' + r.who, ' ' + (r.apply || r.link), r.apply ? ' 원글: ' + r.link : ''].filter(Boolean).join('\n');
+    return [
+      `${n}. ${tag(r)}${r.company}${r.role ? ' · ' + r.role : ''}`,
+      ' ' + [d.label && '마감 ' + d.label.replace(/^~/, ''), r.period, r.pay].filter(Boolean).join(' · '),
+      r.where && ' 근무: ' + r.where, r.who && ' 자격: ' + r.who, r.steps && ' 전형: ' + r.steps,
+      r.apply && ' 지원: ' + r.apply, ' 원글: ' + r.link,
+    ].filter((x) => x && x.trim()).join('\n');
   };
+  const short = (r, n) => { const d = due(r.deadline); return `${n}. ${tag(r)}${r.company}${r.role ? ' · ' + r.role : ''}${d.label ? ' ' + d.label : ''}\n ${r.apply || r.link}`; };
   const parts = [head];
   let n = 0;
-  for (const kind of ['인턴', '신입', '기타']) {
-    const g = rows.filter((r) => (kind === '기타' ? !['인턴', '신입'].includes(r.kind) : r.kind === kind));
-    if (!g.length) continue;
-    parts.push(`■ ${kind === '기타' ? '그 밖의 공고' : kind}\n` + g.map((r) => block(r, ++n)).join('\n\n'));
-  }
+  if (top.length) parts.push('■ 눈여겨볼 공고\n\n' + top.map((r) => full(r, ++n)).join('\n\n'));
+  if (rest.length) parts.push('■ 그 밖의 인턴·신입\n' + rest.map((r) => short(r, ++n)).join('\n'));
   parts.push('출처: 네이버 카페 KKB·독금사 (자세한 내용은 원글·회사 공고에서 확인)');
   return parts.join('\n\n');
 }
