@@ -318,11 +318,11 @@ function patchRoot(rootKw) {
   write('index.html', root);
 }
 
-// index.html의 /assets/app.js·app.css 주소 뒤 ?v=를 파일 내용 해시로 (/assets/는 브라우저에 하루 남으므로 고치면 바뀌어야 한다)
+// index.html의 /assets/app.js·app.css·starfx.js 주소 뒤 ?v=를 파일 내용 해시로 (/assets/는 브라우저에 하루 남으므로 고치면 바뀌어야 한다)
 function stampApp() {
   const crypto = require('crypto');
   let root = read('index.html');
-  for (const f of ['app.js', 'app.css']) {
+  for (const f of ['app.js', 'app.css', 'starfx.js']) {
     const v = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'assets', f))).digest('hex').slice(0, 10);
     root = root.split(new RegExp(`/assets/${f.replace('.', '\\.')}\\?v=[0-9a-f]+`)).join(`/assets/${f}?v=${v}`);
   }
