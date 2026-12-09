@@ -175,7 +175,7 @@
       inp('pw', '새 비밀번호 (8자 이상)', 'password', ' autocomplete="new-password" maxlength="72"') +
       inp('pw2', '새 비밀번호 확인', 'password', ' autocomplete="new-password" maxlength="72"') +
       '<p class="er" aria-live="polite"></p><button class="go" type="submit">비밀번호 바꾸기</button>' +
-      '<p class="lead" style="margin:6px 0 0;font-size:12px">문자가 안 오면 아이디·번호를 확인하고 1분 뒤 <a href="#" class="again" style="color:#F7F6F3">다시 받기</a>. 공용 계정은 운영진에게 문의해 주세요.</p></form>' +
+      '<p class="lead" style="margin:6px 0 0;font-size:12px">문자가 안 오면 1분 뒤 <a href="#" class="again" style="color:#F7F6F3">다시 받기</a></p></form>' +
       '<p class="lead" style="font-size:12px">아이디가 기억나지 않으면 · <a href="mailto:contact@caurfs.kr" style="color:#F7F6F3">contact@caurfs.kr</a></p>', 's');
     var f1 = el.querySelector('.s1'), f2 = el.querySelector('.s2'), id = '';
     var num = function (n, k) { n.oninput = function () { n.value = n.value.replace(/\D/g, '').slice(0, k); }; };
@@ -192,7 +192,7 @@
         busy(f1, false, '인증번호 받기');
         if (!r || !r.ok) { er.textContent = RM[r && r.error] || '요청하지 못했어요. 잠시 후 다시 시도해 주세요.'; return; }
         id = v; f1.hidden = true; f2.hidden = false;
-        el.querySelector('.lead').textContent = '아이디와 번호가 가입 정보와 맞으면 인증번호 문자가 가요. 10분 안에 입력해 주세요.';
+        el.querySelector('.lead').textContent = '정보가 맞으면 인증번호 문자가 가요. 10분 안에 입력해 주세요.';
         setTimeout(function () { try { f2.code.focus({ preventScroll: true }); } catch (e) {} }, 50);
       });
     };
