@@ -2105,3 +2105,6 @@ main.fdpage .vc-p .gl em,main.fdpage .vc-x span{color:#F7F6F3}
   .nav a .cfn.wordmark-block>span.cfn-t{font-size:18.5px !important}
 }
 @media (min-width:1440px){.nav.nav-home>a:first-child{zoom:max(.9,var(--hz,1))}}
+
+/* About 페이지: 흐린 회색 글자를 흰색으로 (연혁 설명·라벨·부제) */
+main.pgx[data-screen-label="소개"] :is(.sec-label,.sec-sub,.inv-soft,.tl-txt.inv-soft){color:#F7F6F3 !important}
