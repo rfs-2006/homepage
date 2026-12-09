@@ -1,5 +1,5 @@
 // 커서 별 효과 (데스크톱 마우스만)
-// - 홈 첫 화면(네이비): 별이 깔려 반짝이고, 커서 근처 별만 밝아지며 커서·서로와 선으로 이어진다 (별 잇기). 리포트 슬라이드 칸 위에는 안 그린다
+// - 홈 첫 화면(네이비): 평소엔 안 보이고, 커서 근처 별만 떠올라 반짝이며 커서·서로와 선으로 이어진다 (별 잇기). 리포트 슬라이드 칸 위에는 안 그린다
 // - About 페이지 전체: 커서가 지나간 길에 별이 떨어지고 가까운 별끼리 이어져 흘러가다 사라진다 (별자리 꼬리)
 // 효과가 켜진 영역에서는 기본 커서를 숨기고 별이 커서 노릇을 한다. 링크·버튼 위에서는 손가락 커서를 그대로 둔다
 // 화면 위에 고정된 캔버스 하나에 그리고, 영역(AREAS)이 화면에 보일 때 그 영역 안에만 그린다.
@@ -79,15 +79,16 @@
   function drawField(r, inside, hole, ts) {
     var w = r.width, h = r.height;
     if (Math.abs(w - field.w) > 40 || Math.abs(h - field.h) > 40) seedField(w, h);
-    var p = field.p, mx = m.x - r.left, my = m.y - r.top, C = '170,195,240', R = 160, near = [];
+    var p = field.p, mx = m.x - r.left, my = m.y - r.top, C = '170,195,240', R = 180, near = [];
     p.x = mx; p.y = my;   // 기본 커서를 숨기므로 늦게 따라가지 않고 바로 그 자리
     clipArea(r, hole);
     for (var i = 0; i < field.stars.length; i++) {
       var s = field.stars[i], d = inside ? Math.hypot(s.x - p.x, s.y - p.y) : 1e9;
       s.g += ((d < R ? 1 - d / R : 0) - s.g) * 0.08;
       if (s.g > .05) near.push(s);
-      var tw = .55 + .45 * Math.sin(ts / 1000 * s.sp + s.t);   // 반짝임
-      star(s.x, s.y, s.s * (1 + s.g * .9), s.base * (.45 + .55 * tw) + s.g * .6, s.tint, s.spark || s.g > .6);
+      if (s.g < .01) continue;   // 커서 근처 별만 보인다 (멀어지면 서서히 꺼짐)
+      var tw = .7 + .3 * Math.sin(ts / 1000 * s.sp + s.t);   // 반짝임
+      star(s.x, s.y, s.s * (.9 + s.g * .9), Math.min(1, s.g * 1.9) * tw, s.tint, s.spark || s.g > .6);
     }
     cx.lineWidth = .7;
     for (var a = 0; a < near.length; a++) {
