@@ -1,6 +1,7 @@
 /* 가입 신청과 승인.
  * RFSJoin.open({ sb })  : 로그인 화면의 '회원가입'. 아이디·비밀번호·이름·닉네임·이메일·휴대폰·생년월일·블로그·기수 + 개인정보 수집·이용 동의.
  *                         Supabase 함수 member-signup이 '정지된' 계정을 만든다 → 승인 전에는 로그인이 안 된다.
+ * RFSJoin.reset({ sb }) : 로그인 화면의 '비밀번호 찾기'. 아이디 + 가입 휴대폰 → 인증번호 문자 → 새 비밀번호 (함수 member-reset).
  * RFSJoin.admin({ sb }) : 관리자(member-admin의 MEMBER_ADMINS)가 AGORA에서 여는 승인 화면. 승인하면 로그인 가능, 거절하면 즉시 삭제.
  * RFSJoin.isAdmin(sb)   : 관리자면 대기 건수, 아니면 null (화면에 '회원가입 승인' 메뉴를 보일지 정할 때). */
 (function () {
@@ -40,6 +41,7 @@
 .jn .pol{margin-top:10px;height:120px;overflow-y:auto;padding:12px 14px;border:1px solid rgba(247,246,243,.18);font-size:12px;line-height:1.7;color:rgba(247,246,243,.65)}\
 .jn .pol b{display:block;color:#F7F6F3;font-weight:600;margin-bottom:4px}.jn .pol p{margin:4px 0 0}.jn .pol a{color:#F7F6F3}\
 .jn form.sm .chk{margin-top:6px}\
+.jn form[hidden]{display:none}\
 .jn form.sm .go{margin-top:8px}\
 .jn .done{margin-top:22px;font-size:14px;line-height:1.8;color:rgba(247,246,243,.8)}\
 .jn .row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;padding:16px 0;border-top:1px solid rgba(247,246,243,.14)}\
@@ -111,13 +113,13 @@
       inp('realname', '이름', 'text', ' autocomplete="name" maxlength="30"') +
       inp('nickname', '닉네임', 'text', ' maxlength="30"') +
       inp('email', '이메일', 'email', ' autocomplete="email" maxlength="120"') +
-      inp('phone', '휴대폰 (승인 결과 문자)', 'text', ' inputmode="numeric" autocomplete="tel" maxlength="11"') +
+      inp('phone', '휴대폰 (승인 결과·비밀번호 찾기 문자)', 'text', ' inputmode="numeric" autocomplete="tel" maxlength="11"') +
       inp('birth', '생년월일 (숫자 8자리)', 'text', ' inputmode="numeric" maxlength="8"') +
       inp('cohort', '기수 (학회원만)', 'text', ' inputmode="numeric" maxlength="3"') +
       inp('blog', '블로그 (선택)', 'url', ' maxlength="200"') +
       '<div class="pol" tabindex="0"><b>개인정보 수집·이용 동의 (필수)</b>' +
       '<p>수집 항목: 아이디, 비밀번호, 이름, 닉네임, 이메일, 휴대폰 번호, 생년월일 (선택: 기수, 블로그). 로그인한 채 쓴 Polaris 질문과 답은 지난 대화 보기용으로 저장</p>' +
-      '<p>목적: 학회원 확인과 가입 승인, 승인 결과 문자 안내, 로그인, 학회원 전용 서비스, 운영 공지</p>' +
+      '<p>목적: 학회원 확인과 가입 승인, 승인 결과 문자 안내, 로그인과 비밀번호 찾기(인증번호 문자), 학회원 전용 서비스, 운영 공지</p>' +
       '<p>보유 기간: 탈퇴할 때까지. 승인하지 않은 신청은 즉시 파기</p>' +
       '<p>정보는 Supabase(미국) 클라우드에 저장됩니다. 동의하지 않을 수 있으나 이 경우 가입할 수 없습니다. 만 14세 미만은 가입할 수 없습니다.</p>' +
       '<p><a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침 전문</a></p></div>' +
@@ -153,6 +155,65 @@
         }
         go.disabled = false; go.textContent = '신청하기';
         fail(MSG[r && r.error] || (r && r.error === 'not_deployed' ? '회원가입을 준비하고 있어요. contact@caurfs.kr로 문의해 주세요.' : '신청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      });
+    };
+  }
+
+  // 비밀번호 찾기: 아이디 + 가입 때 적은 휴대폰 → 인증번호 문자 → 새 비밀번호 (Supabase 함수 member-reset)
+  function reset(o) {
+    var RM = { id: '아이디를 확인해 주세요.', phone: '휴대폰 번호를 숫자만 입력해 주세요 (예: 01012345678).', wait: '방금 보냈어요. 1분 뒤에 다시 요청해 주세요.',
+      daily: '오늘은 더 보낼 수 없어요. 내일 다시 시도하거나 contact@caurfs.kr로 문의해 주세요.', rate: '요청이 너무 많아요. 10분 뒤에 다시 시도해 주세요.',
+      sms: '문자를 보내지 못했어요. 잠시 후 다시 시도해 주세요.', code: '인증번호가 맞지 않아요.', expired: '인증번호가 만료됐어요. 다시 받아 주세요.',
+      password: '비밀번호는 8자 이상으로 정해 주세요.', not_deployed: '비밀번호 찾기를 준비하고 있어요. contact@caurfs.kr로 문의해 주세요.' };
+    var inp = function (name, ph, type, extra) { return '<input name="' + name + '" type="' + (type || 'text') + '" placeholder="' + ph + '" aria-label="' + ph + '"' + (extra || '') + '>'; };
+    var el = shell('<h2>RESET</h2><p class="lead">가입할 때 적은 휴대폰으로 인증번호를 보내 드려요.</p><form class="sm s1" novalidate>' +
+      inp('login', '아이디', 'text', ' autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="22"') +
+      inp('phone', '휴대폰 (숫자만)', 'text', ' inputmode="numeric" autocomplete="tel" maxlength="11"') +
+      '<p class="er" aria-live="polite"></p><button class="go" type="submit">인증번호 받기</button></form>' +
+      '<form class="sm s2" novalidate hidden>' +
+      inp('code', '인증번호 6자리', 'text', ' inputmode="numeric" autocomplete="one-time-code" maxlength="6"') +
+      inp('pw', '새 비밀번호 (8자 이상)', 'password', ' autocomplete="new-password" maxlength="72"') +
+      inp('pw2', '새 비밀번호 확인', 'password', ' autocomplete="new-password" maxlength="72"') +
+      '<p class="er" aria-live="polite"></p><button class="go" type="submit">비밀번호 바꾸기</button>' +
+      '<p class="lead" style="margin:6px 0 0;font-size:12px">문자가 안 오면 1분 뒤 <a href="#" class="again" style="color:#F7F6F3">다시 받기</a></p></form>' +
+      '<p class="lead" style="font-size:12px">아이디가 기억나지 않으면 · <a href="mailto:contact@caurfs.kr" style="color:#F7F6F3">contact@caurfs.kr</a></p>', 's');
+    var f1 = el.querySelector('.s1'), f2 = el.querySelector('.s2'), id = '';
+    var num = function (n, k) { n.oninput = function () { n.value = n.value.replace(/\D/g, '').slice(0, k); }; };
+    num(f1.phone, 11); num(f2.code, 6);
+    setTimeout(function () { try { f1.login.focus({ preventScroll: true }); } catch (e) {} }, 200);
+    var busy = function (f, on, label) { var g = f.querySelector('.go'); g.disabled = on; g.textContent = label; };
+    f1.onsubmit = function (e) {
+      e.preventDefault();
+      var er = f1.querySelector('.er'), v = f1.login.value.trim().toLowerCase().replace(/@caurfs\.kr$/, ''), ph = f1.phone.value.trim();
+      if (!/^[a-z][a-z0-9._-]{3,21}$/.test(v)) { er.textContent = RM.id; return; }
+      if (!/^01[016789]\d{7,8}$/.test(ph)) { er.textContent = RM.phone; return; }
+      er.textContent = ''; busy(f1, true, '보내는 중');
+      call(o.sb, 'member-reset', { step: 'send', id: v, phone: ph }).then(function (r) {
+        busy(f1, false, '인증번호 받기');
+        if (!r || !r.ok) { er.textContent = RM[r && r.error] || '요청하지 못했어요. 잠시 후 다시 시도해 주세요.'; return; }
+        id = v; f1.hidden = true; f2.hidden = false;
+        el.querySelector('.lead').textContent = '정보가 맞으면 인증번호 문자가 가요. 10분 안에 입력해 주세요.';
+        setTimeout(function () { try { f2.code.focus({ preventScroll: true }); } catch (e) {} }, 50);
+      });
+    };
+    f2.querySelector('.again').onclick = function (e) { e.preventDefault(); f2.hidden = true; f1.hidden = false; f2.querySelector('.er').textContent = ''; };
+    f2.onsubmit = function (e) {
+      e.preventDefault();
+      var er = f2.querySelector('.er');
+      if (!/^\d{6}$/.test(f2.code.value)) { er.textContent = '인증번호 6자리를 입력해 주세요.'; return; }
+      if (f2.pw.value.length < 8) { er.textContent = RM.password; return; }
+      if (f2.pw.value !== f2.pw2.value) { er.textContent = '비밀번호 확인이 맞지 않아요.'; return; }
+      er.textContent = ''; busy(f2, true, '바꾸는 중');
+      call(o.sb, 'member-reset', { step: 'reset', id: id, code: f2.code.value, password: f2.pw.value }).then(function (r) {
+        if (r && r.ok) {
+          el.querySelector('.jn-in').innerHTML = '<button class="jn-x" type="button" aria-label="닫기">×</button><h2>바꿨어요</h2>' +
+            '<p class="done">이제 <b>' + esc(id) + '</b> 아이디와 새 비밀번호로 로그인하세요.</p><button class="go" type="button" style="width:100%;margin-top:22px">확인</button>';
+          el.querySelector('.jn-x').onclick = close; el.querySelector('.go').onclick = close;
+          return;
+        }
+        busy(f2, false, '비밀번호 바꾸기');
+        er.textContent = RM[r && r.error] || '바꾸지 못했어요. 잠시 후 다시 시도해 주세요.';
+        if (r && r.error === 'expired') f2.code.value = '';
       });
     };
   }
@@ -194,5 +255,5 @@
     load();
   }
 
-  window.RFSJoin = { open: open, admin: admin, isAdmin: isAdmin, close: close };
+  window.RFSJoin = { open: open, reset: reset, admin: admin, isAdmin: isAdmin, close: close };
 })();

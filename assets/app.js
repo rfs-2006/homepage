@@ -2395,7 +2395,7 @@ class Component extends DCLogic {
     const want = this.state.page === 'intranet' && !this.state.user && !(this.props.intranetPreview ?? false);
     if (want && !this._gate) {
       if (!window.AgoraGate) { clearTimeout(this._gateT); this._gateT = setTimeout(() => this.syncGate(), 150); return; }
-      this._gate = window.AgoraGate.mount({ total: 608, names: GATE_NAMES, top: GATE_TOP.length, login: (id, pw) => this.signIn(id, pw), join: () => this.openJoin() });
+      this._gate = window.AgoraGate.mount({ total: 608, names: GATE_NAMES, top: GATE_TOP.length, login: (id, pw) => this.signIn(id, pw), join: () => this.openJoin(), reset: () => this.openReset() });
     } else if (!want && this._gate) {
       if (this.state.page === 'intranet' && this.state.user) this._gate.dive(); else this._gate.destroy();
       this._gate = null;
@@ -2976,6 +2976,7 @@ class Component extends DCLogic {
 
   // 가입 신청 (assets/join.js). 관리자면 AGORA 위쪽 바에 '운영'(승인 대기 N)이 생긴다 (assets/ask.js). 관리자 여부는 member-admin 함수가 정한다
   openJoin() { if (window.RFSJoin && this.sb) window.RFSJoin.open({ sb: this.sb }); }
+  openReset() { if (window.RFSJoin && this.sb) window.RFSJoin.reset({ sb: this.sb }); }   // 비밀번호 찾기 (가입 휴대폰 인증번호)
   // 관리자 버튼은 운영 대시보드(assets/ops.js: 승인·계좌·유지비·API 사용량)를 연다. ops.js가 없으면 예전처럼 승인 화면만
   openJoinAdmin() { if (!this.sb) return; if (window.RFSOps) window.RFSOps.open({ sb: this.sb, onPending: (n) => this.setJoinPending(n) }); else if (window.RFSJoin) window.RFSJoin.admin({ sb: this.sb, onChange: (n) => this.setJoinPending(n) }); }
   setJoinPending(n) { this.setState({ joinPending: n }); if (window.RFSAsk && window.RFSAsk.setAdmin) window.RFSAsk.setAdmin(n); }
@@ -3882,7 +3883,7 @@ class Component extends DCLogic {
         const el = [...document.querySelectorAll('[data-tab="' + t + '"]')].find((x) => x.offsetParent);
         if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (el.hasAttribute('data-snap') ? 0 : window.innerWidth <= 860 ? 112 : 130), behavior: 'smooth' });
       },
-      isIntranet: s.page === 'intranet', agoraGate: s.page === 'intranet' && !authed, intraLocked: (s.page === 'strategy' && !!s.wkLogin && !(s.user && s.user.email === 'amt@caurfs.kr')), intraOpen: s.page === 'intranet' && authed && !(s.user && s.user.guest), agoraGuest: s.page === 'intranet' && !!(s.user && s.user.guest), rfmOpen: s.page === 'rfm', fundOpen: s.page === 'fund', strategyOpen: s.page === 'strategy' && !(s.wkLogin && !(s.user && s.user.email === 'amt@caurfs.kr')), loginBack: s.page === 'strategy', loginBackGo: (e) => { e.preventDefault(); this.setState({ wkLogin: false, loginErr: '' }); },
+      isIntranet: s.page === 'intranet', agoraGate: s.page === 'intranet' && !authed, intraLocked: (s.page === 'strategy' && !!s.wkLogin && !(s.user && s.user.email === 'amt@caurfs.kr')), intraOpen: s.page === 'intranet' && authed && !(s.user && s.user.guest), agoraGuest: s.page === 'intranet' && !!(s.user && s.user.guest), rfmOpen: s.page === 'rfm', fundOpen: s.page === 'fund', strategyOpen: s.page === 'strategy' && !(s.wkLogin && !(s.user && s.user.email === 'amt@caurfs.kr')), loginBack: s.page === 'strategy', loginBackGo: (e) => { e.preventDefault(); this.setState({ wkLogin: false, loginErr: '' }); }, openResetGo: (e) => { e.preventDefault(); this.openReset(); },
       goFund: (e) => { e.preventDefault(); this.go('fund'); }, goRfm: (e) => { e.preventDefault(); this.go('rfm'); },
       loginLabel: s.page === 'rfm' ? 'RFM 순위' : s.page === 'strategy' ? 'Weekly Strategy 글쓰기' : 'Agora',
       loginPw: s.loginPw || '', loginErr: s.loginErr || '', hasLoginErr: !!s.loginErr, loginBusy: !!s.loginBusy,
