@@ -13,7 +13,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-const POLICY_VERSION = '2026-11-04';
+const POLICY_VERSION = '2026-12-16';
 const RESERVED = ['admin', 'root', 'amt', 'member', 'members', 'contact', 'recruiting', 'rfs', 'caurfs', 'agora', 'test', 'support', 'help', 'info', 'noreply', 'no-reply', 'postmaster', 'webmaster'];
 const MAX_PENDING = 60, PER_IP_DAY = 3;
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
   const { error } = await admin.auth.admin.createUser({
     email: `${id}@caurfs.kr`, password: pw, email_confirm: true,
     ban_duration: '876000h', // 승인 전까지 로그인 불가
-    user_metadata: { name, nickname, cohort: cohort || '', birth, blog, contact_email: email, phone },   // 휴대폰은 승인 결과 문자용 (member-admin)
+    user_metadata: { name, nickname, cohort: cohort || '', birth, blog, contact_email: email, phone },   // 휴대폰은 승인 결과 문자(member-admin)·비밀번호 찾기 인증번호(member-reset)용
     app_metadata: { status: 'pending', applied_at: now.toISOString(), privacy_agreed_at: now.toISOString(), privacy_version: POLICY_VERSION, ip: ipHash },
   });
   if (error) return json(/already|exists|registered/i.test(error.message) ? 409 : 500, { error: /already|exists|registered/i.test(error.message) ? 'taken' : 'create' });

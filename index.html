@@ -122,8 +122,8 @@ html:not(.rfs-ready) .rfs-bot{opacity:0;pointer-events:none}
 <script src="./assets/ask.js?v=21" defer></script>
 <script src="./assets/wk-rich.js?v=8" defer></script>
 <script src="./assets/wk-print.js?v=8" defer></script>
-<script src="./assets/agora-gate.js?v=12" defer></script>
-<script src="./assets/join.js?v=8" defer></script>
+<script src="./assets/agora-gate.js?v=13" defer></script>
+<script src="./assets/join.js?v=9" defer></script>
 <script src="./assets/ops.js?v=18" defer></script>
 <link rel="stylesheet" href="/assets/app.css?v=cfa2d0c60f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
@@ -1410,7 +1410,7 @@ html:not(.rfs-ready) .rfs-bot{opacity:0;pointer-events:none}
           <button type="submit" class="btn btn-photo press" style="display:block;width:100%;margin-top:6px;padding:15px 0;font-size:12px;cursor:pointer;background:#F7F6F3;color:#0F1B2E;border-color:#F7F6F3">LOGIN</button>
         </form>
         <sc-if value="{{ loginBack }}" hint-placeholder-val="{{ false }}"><p style="margin:18px 0 0;font-size:13px"><a href="#" onClick="{{ loginBackGo }}" style="color:rgba(247,246,243,0.75)">← 돌아가기</a></p></sc-if>
-        <p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:rgba(247,246,243,0.62)">비밀번호 문의 · <a href="mailto:contact@caurfs.kr" style="display:inline-flex;align-items:center;min-height:44px;color:rgba(247,246,243,0.85)">contact@caurfs.kr</a></p>
+        <p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:rgba(247,246,243,0.62)"><a href="#" onClick="{{ openResetGo }}" style="display:inline-flex;align-items:center;min-height:44px;color:rgba(247,246,243,0.85)">비밀번호 찾기</a> · <a href="mailto:contact@caurfs.kr" style="display:inline-flex;align-items:center;min-height:44px;color:rgba(247,246,243,0.85)">문의</a></p>
       </div>
     </section>
   </main>
@@ -1722,7 +1722,7 @@ html:not(.rfs-ready) .rfs-bot{opacity:0;pointer-events:none}
 
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;recruitStatus&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;모집 중&quot;,&quot;서류 심사 중&quot;,&quot;마감&quot;],&quot;default&quot;:&quot;마감&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;리크루팅&quot;},&quot;recruitSemester&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;26-2&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;리크루팅&quot;},&quot;recruitCohort&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:43,&quot;min&quot;:1,&quot;max&quot;:99,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;리크루팅&quot;},&quot;recruitDeadline&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;7월 31일 (금) 23:59&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;리크루팅&quot;},&quot;recruitFormUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://forms.gle/[교체]&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;리크루팅&quot;},&quot;nextRecruit&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;27-1학기, 2027년 1월&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;리크루팅&quot;},&quot;intranetPreview&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;인트라넷&quot;},&quot;mobilePreview&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;미리보기&quot;}}"></script>
-<script src="/assets/app.js?v=7d3f1dc98d"></script>
+<script src="/assets/app.js?v=12762a1be8"></script>
 <script src="/assets/starfx.js?v=b02ea955cb" defer></script>   <!-- 커서 별 효과: 홈 첫 화면·About 전체, 데스크톱 마우스만 -->
 <script>
 // 메뉴 로고 옆 'with Claude'는 메뉴 글자와 겹치지 않을 만큼 자리가 있을 때만 보인다 (폰 세로·좁은 창에서는 숨김, 푸터에는 항상 있음)
