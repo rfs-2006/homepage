@@ -5,6 +5,7 @@
  * - 본문은 양끝 정렬. 줄마다 띄어쓰기가 너무 벌어지지 않게 본문 폭(좌우 108~140px)을 사람마다 골라 맞춘다.
  * - 회장·부회장 이름과 서명, 인감은 '서명·인감 설정'에서 바꾼다. 위조에 쓰일 수 있어서 공개 저장소가 아니라
  *   member-admin의 cert_get·cert_save(ops_state 'cert', 관리자만 읽음)에 둔다. 엠블럼·워터마크는 공개 파일(assets/cert/).
+ * - 인쇄소용 자료(zip): 공통 문구·개별 명단 텍스트 + 상단로고·배경로고(assets/cert/*.ai 벡터, PDF 호환 AI)·도장·서명 PNG + 참고 PDF.
  * - PNG(300dpi)·PDF(A4)는 브라우저에서 만든다 (html2canvas·jsPDF, 버전 고정 + SRI). 만든 수료증은 서버에 남기지 않는다. */
 (function () {
   var LIB = {
@@ -213,6 +214,84 @@
       src.src = im.src;
     });
   }
+  // ---- 인쇄소용 자료: 글은 복사되는 텍스트, 로고·워터마크·인감·서명은 따로 PNG (원본 SVG도 같이)
+  var plain = function (s) { return String(s || '').replace(/\u2060/g, ''); };
+  function bodyText(c) { return '위 사람은 비영리법인 중앙대학교 가치투자학회 R.F.S.의 학회원으로서 ' + (c.parts.length ? plain(c.parts.join(', ')) + '으로 활동하며 ' : '') + '회칙에 따른 정규 커리큘럼을 성실히 이수하였으므로 이 증서를 수여합니다.'; }
+  // 그림 하나를 PNG로 (SVG는 긴 변 long px로 키워서, 비트맵은 원래 크기)
+  function pngOf(src, long) {
+    return new Promise(function (ok) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var w = im.naturalWidth || 1000, h = im.naturalHeight || 1000, k = long ? long / Math.max(w, h) : 1, c = document.createElement('canvas');
+          c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          ok(c.toDataURL('image/png').split(',')[1]);
+        } catch (e) { ok(null); }
+      };
+      im.onerror = function () { ok(null); };
+      im.src = src;
+    });
+  }
+  var isSvg = function (s) { return /^data:image\/svg|\.svg($|\?)/.test(s || ''); };
+  function printKit(list, mb, btn) {
+    var cfg = st.cfg, nm = function (p) { return ((cfg[p] && cfg[p].name) || '').replace(/\s+/g, ''); };
+    var rows = list.map(function (d, i) {
+      var c = compose(d);
+      return { no: i + 1, name: d.name.replace(/\s+/g, ''), gen: '제' + d.gen + '기', period: c.period, part: plain(c.parts.join(', ')), body: bodyText(c), date: korDate(d.date || c.autoDate) };
+    });
+    var common = [
+      '[수료증 공통 문구] 모든 분이 같은 부분',
+      '',
+      '왼쪽 위: 고유번호 : 140-82-93254',
+      '제목: 수료증',
+      '항목: 기수 :  /  활동기간 :  /  성명 :   (값은 개별명단)',
+      '',
+      '본문 (◯◯ 자리와 발급일만 사람마다 달라요, 개별명단 참고):',
+      '위 사람은 비영리법인 중앙대학교 가치투자학회 R.F.S.의 학회원으로서 ◯◯으로 활동하며 회칙에 따른 정규 커리큘럼을 성실히 이수하였으므로 이 증서를 수여합니다.',
+      '',
+      '기관명: 비영리법인 중앙대학교 가치투자학회 R.F.S.',
+      '서명란: 회장 ' + nm('chair') + ' (서명)    부회장 ' + nm('vice') + ' (서명)',
+      '',
+      '[이미지 파일] images 폴더',
+      '상단로고 = 오른쪽 위 금색 엠블럼 (AI 벡터 · PNG · SVG)',
+      '배경로고 = 가운데 중앙대 워터마크 (AI 벡터 · PNG, 수료증에는 불투명도 약 11%로 들어가요)',
+      '도장 = 기관명 오른쪽 인감',
+      '서명_회장 / 서명_부회장 = 이름 오른쪽 서명',
+      '',
+      '[참고] 글꼴 Noto Serif KR · 테두리 색 #A98A55 · 자리는 참고 PDF와 같아요'
+    ].join('\r\n');
+    var txt = rows.map(function (r) { return r.no + '. ' + r.name + '\r\n기수: ' + r.gen + '\r\n활동기간: ' + r.period + '\r\n성명: ' + r.name + '\r\n본문: ' + r.body + '\r\n발급일: ' + r.date; }).join('\r\n\r\n');
+    var q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; };
+    var csv = '\ufeff' + ['번호', '성명', '기수', '활동기간', '소속(◯◯ 자리)', '본문 전체', '발급일'].map(q).join(',') + '\r\n' +
+      rows.map(function (r) { return [r.no, r.name, r.gen, r.period, r.part, r.body, r.date].map(q).join(','); }).join('\r\n');
+    var pics = [['상단로고', '/assets/cert/emblem-gold.svg'], ['배경로고', '/assets/cert/cau-watermark.webp'], ['도장', cfg.seal], ['서명_회장_' + nm('chair'), cfg.chair && cfg.chair.sig], ['서명_부회장_' + nm('vice'), cfg.vice && cfg.vice.sig]];
+    btn.disabled = true; mb.textContent = '인쇄소용 자료 만드는 중';
+    return Promise.all([lib('zip'), lib('pdf')]).then(function (L) {
+      var zip = new L[0](), miss = [];
+      zip.file('01_공통문구.txt', '\ufeff' + common);
+      zip.file('02_개별명단_' + rows.length + '명.txt', '\ufeff' + txt);
+      zip.file('02_개별명단_' + rows.length + '명.csv', csv);
+      return Promise.all(pics.map(function (p) {
+        if (!p[1]) { miss.push(p[0]); return null; }
+        var jobs = [pngOf(p[1], isSvg(p[1]) ? 3000 : 0).then(function (b) { if (b) zip.file('images/' + p[0] + '.png', b, { base64: true }); else miss.push(p[0]); })];
+        if (p[1].charAt(0) === '/') jobs.push(fetch(p[1].replace(/\.\w+$/, '.ai')).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { zip.file('images/' + p[0] + '.ai', b); }, function () {}));
+        if (p[1].charAt(0) === '/' && isSvg(p[1])) jobs.push(fetch(p[1]).then(function (r) { return r.text(); }).then(function (t) { zip.file('images/' + p[0] + '.svg', t); }, function () {}));
+        else if (/^data:image\/svg/.test(p[1])) jobs.push(fetch(p[1]).then(function (r) { return r.text(); }).then(function (t) { zip.file('images/' + p[0] + '.svg', t); }, function () {}));
+        return Promise.all(jobs);
+      })).then(function () {
+        mb.textContent = '참고 PDF 만드는 중';
+        return capture(list[0]);
+      }).then(function (cv) {
+        var doc = new L[1].jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+        doc.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+        zip.file('03_참고_완성본_' + rows[0].name + '.pdf', doc.output('arraybuffer'));
+        return zip.generateAsync({ type: 'blob' });
+      }).then(function (blob) {
+        var u = URL.createObjectURL(blob); dl(u, '수료증_인쇄소용_' + rows.length + '명.zip'); setTimeout(function () { URL.revokeObjectURL(u); }, 60e3);
+        if (st) { mb.textContent = rows.length + '명 인쇄소용 저장됨' + (miss.length ? ' · 빠진 그림: ' + miss.join(', ') + ' (서명·인감 설정 확인)' : ''); btn.disabled = false; }
+      });
+    }).catch(function () { if (st) { mb.textContent = '만들지 못했어요 · 새로고침 뒤 다시'; btn.disabled = false; } });
+  }
   function dl(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
   function open(o) {
@@ -234,7 +313,7 @@
       '<div class="acts"><button class="bt p" type="button" data-a="png" disabled>PNG 저장</button><button class="bt p" type="button" data-a="pdf" disabled>PDF 저장</button><span class="msg" data-m="out"></span></div>' +
       '<details class="rc-set rc-batch"><summary>여러 명 한 번에</summary><p class="note" style="margin-top:8px">한 줄에 한 사람: <b>이름, 기수, 학기별 소속, 발급일(선택)</b>. 학기별 소속은 <b>/</b>로 나눠요. 엑셀에서 네 칸을 그대로 복사해 붙여도 돼요. 발급일을 비우면 위 규칙(오늘 또는 학기 끝)대로 들어가요.</p>' +
       '<textarea id="rc-list" rows="7" spellcheck="false" placeholder="심희범, 40, 25-1 리서치 5팀 팀원 / 25-2 리서치 5팀 팀장\n김동은, 41, 25-2 리서치 6팀 팀원 / 26-1 리서치 3팀 팀장, 2026-11-19"></textarea>' +
-      '<div class="acts" style="margin-top:12px"><button class="bt p" type="button" data-a="batch">모두 만들기 (zip)</button><span class="msg" data-m="batch"></span></div><p class="note" style="margin-top:8px">사람마다 폴더 하나에 PDF·PNG가 하나씩 들어가요. 같은 이름이 둘이면 폴더 이름 뒤에 _2를 붙여요.</p></details>' +
+      '<div class="acts" style="margin-top:12px"><button class="bt p" type="button" data-a="batch">모두 만들기 (zip)</button><button class="bt" type="button" data-a="kit">인쇄소용 자료 (zip)</button><span class="msg" data-m="batch"></span></div><p class="note" style="margin-top:8px">모두 만들기: 사람마다 폴더 하나에 PDF·PNG가 하나씩 들어가요. 같은 이름이 둘이면 폴더 이름 뒤에 _2를 붙여요.<br>인쇄소용 자료: 공통 문구·개별 명단(복사되는 글), 상단로고·배경로고·도장·서명 그림 파일, 참고 PDF 한 장을 묶어요. 명단을 비우면 위에 입력한 한 사람으로 만들어요.</p></details>' +
       '<details class="rc-set"><summary>서명·인감 설정</summary><p class="note" style="margin-top:8px">회장·부회장이 바뀌면 여기서 이름과 서명을 바꿔요. 서명·인감 이미지는 배경이 투명한 PNG나 SVG가 좋아요. 관리자만 볼 수 있는 곳에 저장돼요.</p>' +
       '<div class="rc-sg">' + ['chair', 'vice'].map(function (p) { var t = p === 'chair' ? '회장' : '부회장'; return '<div class="bx"><label>' + t + ' 이름<input data-p="' + p + '" data-k="name" maxlength="10"></label><div class="im" data-im="' + p + '">서명 없음</div><label>' + t + ' 서명 이미지<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" data-p="' + p + '" data-k="sig"></label></div>'; }).join('') +
       '<div class="bx"><div class="im" data-im="seal">인감 없음</div><label>인감 이미지<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" data-k="seal"></label></div></div>' +
@@ -268,6 +347,15 @@
       if (a === 'savecfg') {
         var m = el.querySelector('[data-m="cfg"]'); m.textContent = '저장 중';
         call(st.sb, { action: 'cert_save', value: st.cfg }).then(function (r) { if (st) m.textContent = r && r.ok ? '저장됨' : r && r.error === 'size' ? '이미지가 너무 커요' : '저장 실패 · member-admin 배포 확인'; });
+      }
+      if (a === 'kit') {
+        var mk = el.querySelector('[data-m="batch"]'), pk = parseList(el.querySelector('#rc-list').value);
+        if (pk.errs.length) { mk.textContent = '형식을 확인해 주세요 · ' + pk.errs.slice(0, 3).join(', '); return; }
+        var one = st.d.name && st.d.gen && compose(st.d).parts.length ? [{ name: st.d.name, gen: st.d.gen, rows: st.d.rows, date: st.d.date || '' }] : [];
+        var lst = pk.list.length ? pk.list : one;
+        if (!lst.length) { mk.textContent = '명단을 붙여 넣거나 위에 한 사람을 입력해 주세요'; return; }
+        printKit(lst, mk, t);
+        return;
       }
       if (a === 'batch') {
         var mb = el.querySelector('[data-m="batch"]'), pr = parseList(el.querySelector('#rc-list').value);
