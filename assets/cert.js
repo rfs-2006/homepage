@@ -5,6 +5,7 @@
  * - 본문은 양끝 정렬. 줄마다 띄어쓰기가 너무 벌어지지 않게 본문 폭(좌우 108~140px)을 사람마다 골라 맞춘다.
  * - 회장·부회장 이름과 서명, 인감은 '서명·인감 설정'에서 바꾼다. 위조에 쓰일 수 있어서 공개 저장소가 아니라
  *   member-admin의 cert_get·cert_save(ops_state 'cert', 관리자만 읽음)에 둔다. 엠블럼·워터마크는 공개 파일(assets/cert/).
+ * - 인쇄소용 자료(zip): 공통 문구·개별 명단 텍스트 + 상단로고·배경로고(assets/cert/*.ai 벡터, PDF 호환 AI)·도장·서명 PNG + 참고 PDF.
  * - PNG(300dpi)·PDF(A4)는 브라우저에서 만든다 (html2canvas·jsPDF, 버전 고정 + SRI). 만든 수료증은 서버에 남기지 않는다. */
 (function () {
   var LIB = {
@@ -252,8 +253,8 @@
       '서명란: 회장 ' + nm('chair') + ' (서명)    부회장 ' + nm('vice') + ' (서명)',
       '',
       '[이미지 파일] images 폴더',
-      '상단로고 = 오른쪽 위 금색 엠블럼 (SVG 원본도 같이 넣었어요)',
-      '배경로고 = 가운데 중앙대 워터마크 (불투명도 약 11%)',
+      '상단로고 = 오른쪽 위 금색 엠블럼 (AI 벡터 · PNG · SVG)',
+      '배경로고 = 가운데 중앙대 워터마크 (AI 벡터 · PNG, 수료증에는 불투명도 약 11%로 들어가요)',
       '도장 = 기관명 오른쪽 인감',
       '서명_회장 / 서명_부회장 = 이름 오른쪽 서명',
       '',
@@ -273,6 +274,7 @@
       return Promise.all(pics.map(function (p) {
         if (!p[1]) { miss.push(p[0]); return null; }
         var jobs = [pngOf(p[1], isSvg(p[1]) ? 3000 : 0).then(function (b) { if (b) zip.file('images/' + p[0] + '.png', b, { base64: true }); else miss.push(p[0]); })];
+        if (p[1].charAt(0) === '/') jobs.push(fetch(p[1].replace(/\.\w+$/, '.ai')).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { zip.file('images/' + p[0] + '.ai', b); }, function () {}));
         if (p[1].charAt(0) === '/' && isSvg(p[1])) jobs.push(fetch(p[1]).then(function (r) { return r.text(); }).then(function (t) { zip.file('images/' + p[0] + '.svg', t); }, function () {}));
         else if (/^data:image\/svg/.test(p[1])) jobs.push(fetch(p[1]).then(function (r) { return r.text(); }).then(function (t) { zip.file('images/' + p[0] + '.svg', t); }, function () {}));
         return Promise.all(jobs);
